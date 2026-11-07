@@ -49,6 +49,14 @@
 		$defaultProbability = old('probability', $latestFollowup?->probability ?? 0);
 		$closedStatuses = ['registered', 'not_interesting', 'not_interested_admission', 'enrolled'];
 		$followupStageOptions = $followupStageOptions ?? $stages;
+		$followupComments = $followups->values()->map(function ($followup, $index) use ($stages) {
+			return [
+				'number' => $index + 1,
+				'createdAt' => optional($followup->created_at)->format('Y-m-d H:i') ?? '—',
+				'note' => $followup->note,
+				'stage' => $stages[$followup->stage] ?? ucfirst(str_replace('_', ' ', $followup->stage)),
+			];
+		});
 	@endphp
 
 	<div class="lead-show-shell">
@@ -315,7 +323,17 @@
 								<td>{{ optional($row->created_at)->format('Y-m-d H:i') }}</td>
 								<td>{{ $row->next_action_date ? \Illuminate\Support\Carbon::parse($row->next_action_date)->format('Y-m-d H:i') : '—' }}</td>
 								<td>{{ $row->campus?->code ?? $row->campus?->name ?? '—' }}</td>
-								<td>{{ $row->note ?? '—' }}</td>
+								<td class="text-center">
+									<button
+										type="button"
+										class="followup-comment-trigger"
+										data-followup-comment-index="{{ $idx }}"
+										aria-label="View remarks for follow-up {{ $idx + 1 }}"
+										title="View remarks">
+										<i class="fa fa-eye" aria-hidden="true"></i>
+										<span class="sr-only">View remarks</span>
+									</button>
+								</td>
 							</tr>
 						@empty
 							<tr>
@@ -416,6 +434,29 @@
 			</div>{{-- /lead-pane #tab-personal --}}
 
 	</div>{{-- /lead-show-shell --}}
+	<div class="lead-comment-modal" id="lead-followup-comment-modal" aria-hidden="true">
+		<div class="lead-comment-modal-card" role="dialog" aria-modal="true" aria-labelledby="followup-comment-modal-title">
+			<div class="lead-comment-modal-header">
+				<div>
+					<h5 id="followup-comment-modal-title">Follow-Up Remarks</h5>
+					<p id="followup-comment-position"></p>
+				</div>
+				<button type="button" class="lead-comment-modal-close" id="followup-comment-modal-close" aria-label="Close remarks">&times;</button>
+			</div>
+			<div class="lead-comment-modal-body">
+				<div class="lead-comment-stage" id="followup-comment-stage"></div>
+				<p class="lead-comment-text" id="followup-comment-text" tabindex="-1"></p>
+			</div>
+			<div class="lead-comment-modal-footer">
+				<button type="button" class="btn btn-light" id="followup-comment-previous">
+					<i class="fa fa-arrow-left" aria-hidden="true"></i> Previous
+				</button>
+				<button type="button" class="btn btn-primary" id="followup-comment-next">
+					Next <i class="fa fa-arrow-right" aria-hidden="true"></i>
+				</button>
+			</div>
+		</div>
+	</div>
 		<div class="lead-modal" id="lead-form-modal" aria-hidden="true">
 		<div class="modal-card" role="dialog" aria-modal="true">
 			<div class="modal-header">
@@ -923,6 +964,142 @@
 			color: var(--color-lead-show-5);
 		}
 
+		.followup-comment-trigger {
+			align-items: center;
+			background: transparent;
+			border: 0;
+			border-radius: 4px;
+			color: #087fca;
+			cursor: pointer;
+			display: inline-flex;
+			height: auto !important;
+			justify-content: center;
+			min-width: 30px;
+			padding: 4px 7px;
+		}
+
+		.followup-comment-trigger:hover,
+		.followup-comment-trigger:focus {
+			background: #e6f4ff;
+			color: #005f99;
+			outline: 0;
+		}
+
+		.followup-comment-trigger:focus-visible {
+			box-shadow: 0 0 0 3px rgba(0, 153, 248, 0.25);
+		}
+
+		body.lead-comment-modal-open {
+			overflow: hidden;
+		}
+
+		.lead-comment-modal {
+			align-items: center;
+			backdrop-filter: blur(4px);
+			background: rgba(15, 23, 42, 0.6);
+			display: none;
+			inset: 0;
+			justify-content: center;
+			padding: 18px;
+			position: fixed;
+			z-index: 1056;
+		}
+
+		.lead-comment-modal.show {
+			display: flex;
+		}
+
+		.lead-comment-modal-card {
+			background: var(--color-lead-show-16);
+			border: 1px solid rgba(255, 255, 255, 0.72);
+			border-radius: 14px;
+			box-shadow: 0 28px 80px rgba(15, 23, 42, 0.35);
+			display: flex;
+			flex-direction: column;
+			max-height: min(560px, 90vh);
+			max-width: 680px;
+			overflow: hidden;
+			width: 100%;
+		}
+
+		.lead-comment-modal-header,
+		.lead-comment-modal-footer {
+			align-items: center;
+			display: flex;
+			justify-content: space-between;
+			padding: 14px 20px;
+		}
+
+		.lead-comment-modal-header {
+			background: linear-gradient(180deg, #fbfdff 0%, #f3f8ff 100%);
+			border-bottom: 1px solid #e2e8f0;
+		}
+
+		.lead-comment-modal-header h5 {
+			color: #1e3a5f;
+			font-size: 1rem !important;
+			font-weight: 700 !important;
+			margin: 0;
+		}
+
+		#followup-comment-position {
+			color: #64748b;
+			font-size: 0.75rem;
+			margin: 3px 0 0;
+		}
+
+		.lead-comment-modal-close {
+			background: transparent;
+			border: 0;
+			color: #5b6b80;
+			cursor: pointer;
+			font-size: 1.75rem;
+			height: auto !important;
+			line-height: 1;
+		}
+
+		.lead-comment-modal-body {
+			overflow-y: auto;
+			padding: 22px 20px;
+		}
+
+		.lead-comment-stage {
+			color: #087fca;
+			font-size: 0.75rem;
+			font-weight: 700;
+			margin-bottom: 10px;
+			text-transform: uppercase;
+		}
+
+		.lead-comment-text {
+			color: #334155;
+			font-size: 0.9375rem;
+			line-height: 1.6;
+			margin: 0;
+			min-height: 88px;
+			white-space: pre-wrap;
+			word-break: break-word;
+		}
+
+		.lead-comment-text.is-empty {
+			color: #64748b;
+			font-style: italic;
+		}
+
+		.lead-comment-modal-footer {
+			border-top: 1px solid #e2e8f0;
+			gap: 10px;
+		}
+
+		.lead-comment-modal-footer .btn {
+			height: auto !important;
+		}
+
+		.lead-comment-modal-footer .btn:disabled {
+			cursor: not-allowed;
+			opacity: 0.5;
+		}
+
 		body.lead-modal-open {
 			overflow: hidden;
 		}
@@ -1312,6 +1489,108 @@
 			});
 		}
 
+		function initFollowupCommentModal() {
+			const modal = $('#lead-followup-comment-modal');
+			const closeButton = $('#followup-comment-modal-close');
+			const previousButton = $('#followup-comment-previous');
+			const nextButton = $('#followup-comment-next');
+			const position = $('#followup-comment-position');
+			const stage = $('#followup-comment-stage');
+			const commentText = $('#followup-comment-text');
+			const triggers = $$('.followup-comment-trigger');
+			const followupComments = @json($followupComments);
+			let activeIndex = 0;
+			let lastFocusedElement = null;
+
+			if (!modal || !closeButton || !previousButton || !nextButton || !position || !stage || !commentText || !followupComments.length) {
+				return;
+			}
+
+			function renderComment() {
+				const comment = followupComments[activeIndex];
+				const note = String(comment.note || '').trim();
+
+				position.textContent = 'Follow-up ' + comment.number + ' of ' + followupComments.length + ' · ' + comment.createdAt;
+				stage.textContent = comment.stage || 'Follow-up';
+				commentText.textContent = note || 'No remarks were recorded for this follow-up.';
+				commentText.classList.toggle('is-empty', !note);
+				previousButton.disabled = activeIndex === 0;
+				nextButton.disabled = activeIndex === followupComments.length - 1;
+			}
+
+			function closeCommentModal() {
+				modal.classList.remove('show');
+				modal.setAttribute('aria-hidden', 'true');
+				document.body.classList.remove('lead-comment-modal-open');
+
+				if (lastFocusedElement && lastFocusedElement.isConnected) {
+					lastFocusedElement.focus();
+				}
+			}
+
+			function openCommentModal(index, trigger) {
+				activeIndex = Math.max(0, Math.min(index, followupComments.length - 1));
+				lastFocusedElement = trigger || document.activeElement;
+				renderComment();
+				modal.classList.add('show');
+				modal.setAttribute('aria-hidden', 'false');
+				document.body.classList.add('lead-comment-modal-open');
+				closeButton.focus();
+			}
+
+			triggers.forEach(function (trigger) {
+				trigger.addEventListener('click', function () {
+					openCommentModal(Number.parseInt(trigger.dataset.followupCommentIndex || '0', 10), trigger);
+				});
+			});
+
+			previousButton.addEventListener('click', function () {
+				if (activeIndex > 0) {
+					activeIndex -= 1;
+					renderComment();
+				}
+			});
+
+			nextButton.addEventListener('click', function () {
+				if (activeIndex < followupComments.length - 1) {
+					activeIndex += 1;
+					renderComment();
+				}
+			});
+
+			closeButton.addEventListener('click', closeCommentModal);
+
+			modal.addEventListener('click', function (event) {
+				if (event.target === modal) {
+					closeCommentModal();
+				}
+			});
+
+			document.addEventListener('keydown', function (event) {
+				if (!modal.classList.contains('show')) {
+					return;
+				}
+
+				if (event.key === 'Escape') {
+					event.preventDefault();
+					closeCommentModal();
+					return;
+				}
+
+				if (event.key === 'ArrowLeft' && activeIndex > 0) {
+					event.preventDefault();
+					activeIndex -= 1;
+					renderComment();
+				}
+
+				if (event.key === 'ArrowRight' && activeIndex < followupComments.length - 1) {
+					event.preventDefault();
+					activeIndex += 1;
+					renderComment();
+				}
+			});
+		}
+
 		function initActionModalLinks() {
 			document.addEventListener('click', function (event) {
 				const trigger = event.target.closest('.js-lead-modal-link');
@@ -1590,6 +1869,7 @@
 			initTabs();
 			initProbability();
 			initLeadModal();
+			initFollowupCommentModal();
 			initActionModalLinks();
 			initFollowupStage();
 			initFollowupToggle();

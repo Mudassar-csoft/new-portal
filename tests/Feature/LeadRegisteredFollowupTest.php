@@ -50,6 +50,42 @@ class LeadRegisteredFollowupTest extends TestCase
         $response->assertSee('<option value="not_interested_admission"', false);
     }
 
+    public function test_followup_remarks_render_as_eye_buttons_with_a_navigable_modal(): void
+    {
+        $admin = $this->createAdminUser();
+        $campus = $this->createCampus('Remarks Campus', 'RMK');
+        $program = $this->createProgram('TRN305');
+        $lead = $this->createTrainingLead($campus, $program);
+
+        LeadFollowup::query()->create([
+            'lead_id' => $lead->id,
+            'campus_id' => $campus->id,
+            'stage' => 'contacted',
+            'method' => 'call',
+            'note' => 'First follow-up remark.',
+        ]);
+
+        LeadFollowup::query()->create([
+            'lead_id' => $lead->id,
+            'campus_id' => $campus->id,
+            'stage' => 'need_analysis',
+            'method' => 'whatsapp',
+            'note' => 'Second follow-up remark.',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('leads.show', $lead));
+
+        $response->assertOk()
+            ->assertSee('class="followup-comment-trigger"', false)
+            ->assertSee('data-followup-comment-index="0"', false)
+            ->assertSee('data-followup-comment-index="1"', false)
+            ->assertSee('id="lead-followup-comment-modal"', false)
+            ->assertSee('id="followup-comment-previous"', false)
+            ->assertSee('id="followup-comment-next"', false)
+            ->assertSee('const followupComments =', false)
+            ->assertDontSee('<td>First follow-up remark.</td>', false);
+    }
+
     public function test_reaffirming_registered_stage_keeps_followup_open_with_next_action_date(): void
     {
         $admin = $this->createAdminUser();

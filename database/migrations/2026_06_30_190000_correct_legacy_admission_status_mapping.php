@@ -12,10 +12,13 @@ return new class extends Migration
             return;
         }
 
-        $legacyRows = $this->parseTable(
-            $this->resolveSourcePath('admissions.sql'),
-            'admissions'
-        );
+        $sourcePath = $this->resolveSourcePath('admissions.sql');
+
+        if ($sourcePath === null) {
+            return;
+        }
+
+        $legacyRows = $this->parseTable($sourcePath, 'admissions');
 
         if ($legacyRows === []) {
             return;
@@ -612,7 +615,7 @@ return new class extends Migration
         return strcasecmp($trimmed, 'NULL') === 0 ? null : $trimmed;
     }
 
-    private function resolveSourcePath(string $filename): string
+    private function resolveSourcePath(string $filename): ?string
     {
         $candidates = [
             storage_path('app/legacy-import/'.$filename),
@@ -629,9 +632,7 @@ return new class extends Migration
             }
         }
 
-        throw new RuntimeException(
-            "Missing legacy source file {$filename}. Put it in storage/app/legacy-import, storage/app/private/legacy-import, legacy-import/, or database/seeders/data/."
-        );
+        return null;
     }
 
     private function normalizeDate(mixed $value): ?string

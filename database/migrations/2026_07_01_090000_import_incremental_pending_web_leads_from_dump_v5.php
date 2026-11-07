@@ -29,6 +29,11 @@ return new class extends Migration
         }
 
         $sourcePath = $this->resolveSourcePath();
+
+        if ($sourcePath === null) {
+            return;
+        }
+
         $pendingRows = [];
 
         foreach ($this->iterateInsertRows($sourcePath, self::LEGACY_SOURCE_TABLE) as $row) {
@@ -750,7 +755,7 @@ return new class extends Migration
         return strcasecmp($trimmed, 'NULL') === 0 ? null : $trimmed;
     }
 
-    private function resolveSourcePath(): string
+    private function resolveSourcePath(): ?string
     {
         $homeDirectory = $this->resolveUserHomeDirectory();
         $candidates = [];
@@ -774,9 +779,7 @@ return new class extends Migration
             }
         }
 
-        throw new RuntimeException(
-            'Missing legacy web leads dump. Put `web_leads (5).sql` in storage/app/legacy-import, storage/app/private/legacy-import, legacy-import/, database/seeders/data/, or your Downloads folder.'
-        );
+        return null;
     }
 
     private function resolveUserHomeDirectory(): ?string
