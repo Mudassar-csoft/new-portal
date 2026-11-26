@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\BackfillAdmissionRegistrationProfiles;
 use App\Console\Commands\BackfillLeadInitialFollowupRemarks;
 use App\Console\Commands\BackfillLegacyRegistrationProfiles;
 use App\Console\Commands\ImportLegacyOldCrm;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Artisan;
 
 app(ConsoleKernel::class)->addCommands([
     BackfillLeadInitialFollowupRemarks::class,
+    BackfillAdmissionRegistrationProfiles::class,
     BackfillLegacyRegistrationProfiles::class,
     ImportLegacyOldCrm::class,
     ImportOldRegistrations::class,
