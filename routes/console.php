@@ -3,6 +3,7 @@
 use App\Console\Commands\BackfillLeadInitialFollowupRemarks;
 use App\Console\Commands\BackfillLegacyRegistrationProfiles;
 use App\Console\Commands\ImportLegacyOldCrm;
+use App\Console\Commands\ImportOldRegistrations;
 use App\Console\Commands\WipeDataKeepAdmins;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Inspiring;
@@ -12,6 +13,7 @@ app(ConsoleKernel::class)->addCommands([
     BackfillLeadInitialFollowupRemarks::class,
     BackfillLegacyRegistrationProfiles::class,
     ImportLegacyOldCrm::class,
+    ImportOldRegistrations::class,
     WipeDataKeepAdmins::class,
 ]);
 
