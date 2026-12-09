@@ -57,6 +57,13 @@
 				'stage' => $stages[$followup->stage] ?? ucfirst(str_replace('_', ' ', $followup->stage)),
 			];
 		});
+		$followupComments = $followupComments->map(function (array $comment, int $index) use ($followups) {
+			$comment['createdAt'] = $followups->get($index)?->created_at?->copy()
+				->timezone('Asia/Karachi')
+				->format('Y-m-d H:i') ?? '-';
+
+			return $comment;
+		});
 	@endphp
 
 	<div class="lead-show-shell">

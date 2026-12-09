@@ -108,7 +108,8 @@ class LeadRegisteredFollowupTest extends TestCase
             $this->actingAs($admin)
                 ->get(route('leads.show', $lead))
                 ->assertOk()
-                ->assertSee('2026-12-09 16:03');
+                ->assertSee('2026-12-09 16:03')
+                ->assertSee('"createdAt":"2026-12-09 16:03"', false);
         } finally {
             Carbon::setTestNow();
         }

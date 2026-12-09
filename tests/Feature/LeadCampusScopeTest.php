@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\User\Permission;
 use App\Models\User\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class LeadCampusScopeTest extends TestCase
@@ -157,6 +158,29 @@ class LeadCampusScopeTest extends TestCase
             ->assertSee('Final Followup User')
             ->assertSee('class="followup-count text-center">2<', false)
             ->assertSee('Followup Count Lead');
+    }
+
+    public function test_followups_grid_displays_lead_created_at_in_pakistan_time(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-09 11:03:00', 'UTC'));
+
+        try {
+            $followupView = $this->createPermission('lead', 'followup.view', 'lead.followup.view');
+            $campus = $this->createCampus('Timezone Campus', 'TZC');
+            $viewer = User::factory()->create(['campus_id' => $campus->id]);
+            $viewer->permissions()->sync([$followupView->id]);
+
+            $lead = $this->createTrainingLead($campus, 'Timezone Followup Lead', '03000000104');
+            $this->createFollowup($lead, $campus, 'contacted');
+
+            $this->actingAs($viewer)
+                ->get(route('leads.followups'))
+                ->assertOk()
+                ->assertSee('Timezone Followup Lead')
+                ->assertSee('09-Dec-2026 04:03 PM');
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_followup_created_date_matches_history_and_day_boundaries_within_the_current_campus(): void

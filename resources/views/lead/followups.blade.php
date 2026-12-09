@@ -191,7 +191,7 @@
                                         <td>
                                             @if($row->lead?->created_at)
                                                 @php($leadAgeDays = (int) $row->lead->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay()))
-                                                {{ $row->lead->created_at->format('d-M-Y h:i A') }}
+                                                {{ $row->lead->created_at->copy()->timezone('Asia/Karachi')->format('d-M-Y h:i A') }}
                                                 ({{ $leadAgeDays === 0 ? '0day' : $leadAgeDays . ' ' . ($leadAgeDays === 1 ? 'day' : 'days') }})
                                             @else
                                                 N/A
