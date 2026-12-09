@@ -320,7 +320,7 @@
 								<td>{{ $row->method ? ucfirst($row->method) : '—' }}</td>
 								<td>{{ !is_null($row->probability) ? $row->probability . '%' : '—' }}</td>
 								<td>{{ $label }}</td>
-								<td>{{ optional($row->created_at)->format('Y-m-d H:i') }}</td>
+								<td>{{ $row->created_at?->copy()->timezone('Asia/Karachi')->format('Y-m-d H:i') ?? '—' }}</td>
 								<td>{{ $row->next_action_date ? \Illuminate\Support\Carbon::parse($row->next_action_date)->format('Y-m-d H:i') : '—' }}</td>
 								<td>{{ $row->campus?->code ?? $row->campus?->name ?? '—' }}</td>
 								<td class="text-center">

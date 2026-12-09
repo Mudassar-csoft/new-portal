@@ -9,6 +9,7 @@ use App\Models\Program;
 use App\Models\User;
 use App\Models\User\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class LeadRegisteredFollowupTest extends TestCase
@@ -84,6 +85,33 @@ class LeadRegisteredFollowupTest extends TestCase
             ->assertSee('id="followup-comment-next"', false)
             ->assertSee('const followupComments =', false)
             ->assertDontSee('<td>First follow-up remark.</td>', false);
+    }
+
+    public function test_followup_created_at_is_displayed_in_pakistan_time(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-09 11:03:00', 'UTC'));
+
+        try {
+            $admin = $this->createAdminUser();
+            $campus = $this->createCampus('Timezone Campus', 'TZC');
+            $program = $this->createProgram('TRN-TZ');
+            $lead = $this->createTrainingLead($campus, $program);
+
+            LeadFollowup::query()->create([
+                'lead_id' => $lead->id,
+                'campus_id' => $campus->id,
+                'stage' => 'contacted',
+                'method' => 'call',
+                'note' => 'Follow-up recorded at the correct local time.',
+            ]);
+
+            $this->actingAs($admin)
+                ->get(route('leads.show', $lead))
+                ->assertOk()
+                ->assertSee('2026-12-09 16:03');
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_reaffirming_registered_stage_keeps_followup_open_with_next_action_date(): void
